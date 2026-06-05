@@ -1,0 +1,445 @@
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8">
+<title>LogiTrack SaaS - Documentación Completa</title>
+<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->
+<style>
+@page { size: A4; margin: 2cm; }
+body { font-family: 'Calibri', sans-serif; font-size: 11pt; line-height: 1.5; color: #1a1a1a; }
+h1 { font-size: 26pt; color: #0b5394; border-bottom: 3px solid #0b5394; padding-bottom: 8px; }
+h2 { font-size: 18pt; color: #0b5394; margin-top: 28px; border-bottom: 1px solid #cccccc; padding-bottom: 4px; }
+h3 { font-size: 14pt; color: #1155cc; margin-top: 20px; }
+h4 { font-size: 12pt; color: #333333; margin-top: 14px; }
+table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+th { background: #0b5394; color: white; padding: 8px; text-align: left; font-size: 10pt; }
+td { border: 1px solid #cccccc; padding: 6px 8px; font-size: 10pt; vertical-align: top; }
+tr:nth-child(even) { background: #f3f6fb; }
+code { font-family: 'Consolas', monospace; background: #f0f0f0; padding: 1px 4px; border-radius: 3px; font-size: 9.5pt; color: #c7254e; }
+pre { background: #1e1e1e; color: #d4d4d4; padding: 12px; border-radius: 4px; font-family: 'Consolas', monospace; font-size: 9pt; line-height: 1.4; white-space: pre-wrap; }
+.tag { display: inline-block; background: #e8f0fe; color: #1155cc; padding: 2px 8px; border-radius: 10px; font-size: 9pt; margin: 2px; }
+.box { background: #f8f9fa; border-left: 4px solid #0b5394; padding: 10px 14px; margin: 12px 0; }
+ul { margin: 6px 0; }
+li { margin: 3px 0; }
+.cover { text-align: center; padding: 60px 0; }
+.cover h1 { border: none; font-size: 38pt; }
+.subtitle { font-size: 16pt; color: #666; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+<h1>LogiTrack SaaS</h1>
+<p class="subtitle">Plataforma Multitenant de Gestión Logística y Operaciones</p>
+<p class="subtitle">Backend Enterprise — .NET 8 + PostgreSQL + Redis</p>
+<br><br>
+<p><strong>Documentación Técnica Completa</strong></p>
+<p>Arquitectura · Diseño · Implementación · Patrones · DevOps</p>
+<br>
+<p style="color:#999;">Versión 1.0 — Generado con Claude</p>
+</div>
+
+<p style="page-break-before: always;"></p>
+
+<h1>1. Descripción del Sistema</h1>
+
+<h2>¿Qué problema resuelve?</h2>
+<p><strong>LogiTrack</strong> es una plataforma SaaS B2B multitenant que permite a empresas de logística y distribución gestionar sus operaciones end-to-end: desde la recepción de órdenes de clientes, pasando por el control de inventario y la coordinación de envíos, hasta la facturación y el seguimiento en tiempo real. Cada empresa (tenant) tiene su propio espacio aislado, sus propios usuarios con roles diferenciados, y sus propias reglas de negocio.</p>
+
+<h2>Actores del sistema</h2>
+<table>
+<tr><th>Actor</th><th>Descripción</th><th>Scope</th></tr>
+<tr><td>Platform Admin</td><td>Administra tenants, planes, billing global</td><td>Sistema completo</td></tr>
+<tr><td>Tenant Admin</td><td>Configura su organización, usuarios, roles</td><td>Su tenant</td></tr>
+<tr><td>Operations Manager</td><td>Gestiona órdenes, inventario, reportes</td><td>Su tenant</td></tr>
+<tr><td>Warehouse Staff</td><td>Procesa pickings, confirma envíos</td><td>Su tenant</td></tr>
+<tr><td>Billing Manager</td><td>Gestiona facturas, pagos</td><td>Su tenant</td></tr>
+<tr><td>Customer</td><td>Portal externo, consulta estados</td><td>Su tenant (readonly)</td></tr>
+<tr><td>System</td><td>Jobs, eventos, integraciones automáticas</td><td>Interno</td></tr>
+</table>
+
+<h2>Módulos principales</h2>
+<p>
+<span class="tag">Identity &amp; Auth</span>
+<span class="tag">Tenants &amp; Orgs</span>
+<span class="tag">Users &amp; Roles</span>
+<span class="tag">Customers</span>
+<span class="tag">Inventory &amp; Stock</span>
+<span class="tag">Orders &amp; Picking</span>
+<span class="tag">Shipments &amp; Tracking</span>
+<span class="tag">Billing &amp; Invoicing</span>
+<span class="tag">Notifications</span>
+<span class="tag">Audit</span>
+<span class="tag">Reporting</span>
+<span class="tag">Integrations &amp; Webhooks</span>
+<span class="tag">Background Processing</span>
+</p>
+
+<h2>Flujos críticos</h2>
+<ol>
+<li><strong>Orden completa:</strong> Cliente crea orden → validación de stock → reserva → confirmación → picking → despacho → tracking → entrega → facturación</li>
+<li><strong>Autenticación:</strong> Login → JWT + Refresh Token → resolución de tenant → autorización por rol/permiso</li>
+<li><strong>Inventario:</strong> Ingreso de stock → ajustes → reservas → liberaciones → alertas de quiebre</li>
+<li><strong>Facturación:</strong> Generación automática al despachar → envío por email → seguimiento de pagos</li>
+<li><strong>Notificaciones:</strong> Domain event → outbox → worker → canal (email/webhook/push)</li>
+</ol>
+
+<h1>2. Arquitectura Propuesta</h1>
+
+<h2>Capas y responsabilidades</h2>
+<pre>
+┌────────────────────────────────────────────────────────┐
+│                      API Layer                         │
+│  Controllers · Middleware · Swagger · Rate Limiting    │
+└───────────────────────┬────────────────────────────────┘
+                        │ MediatR (Commands/Queries)
+┌───────────────────────▼────────────────────────────────┐
+│                 Application Layer                      │
+│  Handlers · Validators · Behaviors · DTOs · Mappers   │
+└──────────┬────────────────────────────────┬────────────┘
+           │ Domain objects                 │ Contracts
+┌──────────▼──────────┐        ┌───────────▼────────────┐
+│    Domain Layer     │        │  Infrastructure Layer  │
+│  Aggregates         │◄───────│  EF Core · PostgreSQL  │
+│  Value Objects      │        │  Redis · Hangfire      │
+│  Domain Events      │        │  JWT · Email · Webhooks│
+│  Business Rules     │        │  Outbox · Background   │
+└─────────────────────┘        └────────────────────────┘
+           │
+┌──────────▼─────────────────────────────────────────────┐
+│                    SharedKernel                        │
+│  BaseEntity · ValueObject · Result · PagedList · Specs │
+└────────────────────────────────────────────────────────┘
+</pre>
+
+<h2>Comunicación entre módulos</h2>
+<ul>
+<li><strong>Síncrono (in-process):</strong> MediatR para CQRS, llamadas directas para casos simples</li>
+<li><strong>Asíncrono (in-process):</strong> Domain Events → handlers MediatR</li>
+<li><strong>Asíncrono (cross-process):</strong> Outbox Pattern → event bus (preparado para RabbitMQ/Azure Service Bus)</li>
+<li><strong>Consistencia:</strong> Strong consistency dentro del aggregate, eventual consistency entre aggregates vía eventos</li>
+</ul>
+
+<h1>3. Decisiones Técnicas Justificadas</h1>
+<table>
+<tr><th>Decisión</th><th>Elección</th><th>Justificación</th></tr>
+<tr><td>Runtime</td><td>.NET 8</td><td>LTS, performance líder, minimal APIs maduras, mejor soporte OTEL</td></tr>
+<tr><td>DB principal</td><td>PostgreSQL</td><td>ACID, JSON nativo, row-level security, mejor costo SaaS que SQL Server</td></tr>
+<tr><td>Cache / Session</td><td>Redis</td><td>Distributed cache, refresh token store, idempotency keys, rate limit counters</td></tr>
+<tr><td>Background jobs</td><td>Hangfire</td><td>UI incorporada, persistencia en PostgreSQL, retry automático, dashboard</td></tr>
+<tr><td>Mapper</td><td>Mapster</td><td>3-5x más rápido que AutoMapper, source generators, menos reflection</td></tr>
+<tr><td>API style</td><td>Controllers</td><td>Mejor organización para 50+ endpoints, filtros, más testeable</td></tr>
+<tr><td>CQRS</td><td>MediatR</td><td>Separación read/write, pipeline behaviors para cross-cutting concerns</td></tr>
+<tr><td>DDD</td><td>Orders, Inventory, Billing</td><td>Donde hay lógica compleja e invariantes de negocio</td></tr>
+<tr><td>Outbox</td><td>Sí</td><td>Garantiza publicación de eventos aunque la app falle. Evita dual-write problem</td></tr>
+<tr><td>OpenTelemetry</td><td>Sí</td><td>Standard industry, vendor-neutral, integra con Jaeger/Zipkin/OTLP</td></tr>
+<tr><td>Auth</td><td>JWT + Refresh en Redis</td><td>Stateless para APIs, revocación real vía Redis, refresh rotation</td></tr>
+</table>
+
+<h1>4. Estructura de la Solución</h1>
+<pre>
+LogiTrack/
+├── src/
+│   ├── LogiTrack.SharedKernel/    Abstracciones base (Result, BaseEntity, ValueObject, Specs)
+│   ├── LogiTrack.Domain/          Lógica de negocio pura (Aggregates, Events, Reglas)
+│   ├── LogiTrack.Application/     Casos de uso CQRS (Handlers, Validators, Behaviors)
+│   ├── LogiTrack.Infrastructure/  Implementaciones (EF Core, Redis, Hangfire, JWT)
+│   └── LogiTrack.Api/             Entry point HTTP (Controllers, Middleware, Options)
+├── tests/
+│   ├── LogiTrack.UnitTests/        Tests de dominio y handlers
+│   ├── LogiTrack.IntegrationTests/ Tests con Testcontainers (DB + Redis reales)
+│   └── LogiTrack.ArchitectureTests/ Reglas de arquitectura (NetArchTest)
+├── docker/
+│   ├── Dockerfile                  Multi-stage, Alpine, non-root
+│   ├── docker-compose.yml          API + PostgreSQL + Redis + Seq + Jaeger
+│   └── init-db.sql                 Secuencias de numeración
+├── SUMMARY.md
+├── RUNNING.md
+└── LogiTrack.sln
+</pre>
+
+<h1>5. Fases de Implementación</h1>
+
+<h3>Fase 1 — Base del proyecto</h3>
+<p>Solución, proyectos, referencias, Program.cs, DI, middleware global, Swagger, logging Serilog, health checks, configuración por ambientes, ProblemDetails, versionado API, rate limiting.</p>
+
+<h3>Fase 2 — Dominio</h3>
+<p>Entidades principales, value objects (Money, Address), enums, domain events, reglas de negocio, invariantes, máquina de estados de Order.</p>
+
+<h3>Fase 3 — Application</h3>
+<p>Commands, queries, handlers, DTOs, validators (FluentValidation), mapping (Mapster), behaviors/pipeline de MediatR, casos de uso completos.</p>
+
+<h3>Fase 4 — Infrastructure</h3>
+<p>DbContext, configuraciones EF Core, migraciones, repositorios, autenticación JWT, refresh tokens, Redis, outbox, background jobs, servicios externos, auditoría, tenant resolution.</p>
+
+<h3>Fase 5 — API</h3>
+<p>Controllers REST, request/response models, manejo de errores, filtros, versionado, documentación Swagger enriquecida.</p>
+
+<h3>Fase 6 — Testing</h3>
+<p>Unit tests, integration tests, tests de validación, handlers, endpoints, autorización, multi-tenancy, idempotencia, concurrencia.</p>
+
+<h3>Fase 7 — DevOps</h3>
+<p>Dockerfile, docker-compose, configuración local, variables de entorno, CI/CD sample (GitHub Actions), health endpoints, observabilidad, readiness/liveness, logs estructurados, tracing, métricas.</p>
+
+<h1>6. Aggregates del Dominio (DDD)</h1>
+<table>
+<tr><th>Aggregate</th><th>Responsabilidad</th><th>Invariantes clave</th></tr>
+<tr><td>Order</td><td>Ciclo de vida completo de una orden</td><td>Transiciones de estado válidas, stock reservado antes de confirmar</td></tr>
+<tr><td>Invoice</td><td>Generación y estado de facturas</td><td>Total = suma de items, no modificable si está pagada</td></tr>
+<tr><td>StockItem</td><td>Nivel de stock por producto/warehouse</td><td>Available = Physical - Reserved ≥ 0 siempre</td></tr>
+<tr><td>Tenant</td><td>Configuración y estado del tenant</td><td>Plan activo, límites respetados</td></tr>
+<tr><td>Shipment</td><td>Tracking de envíos</td><td>Eventos de tracking en orden cronológico</td></tr>
+<tr><td>User</td><td>Autenticación y autorización</td><td>Lockout tras 5 intentos, permisos efectivos por roles</td></tr>
+</table>
+
+<h2>Máquina de estados de Order</h2>
+<pre>
+Draft → Pending → Confirmed → InProgress → Ready → Dispatched → InTransit → Delivered
+  │         │          │            │          │
+  └─────────┴──────────┴────────────┴──────────┴──────► Cancelled
+              (con reglas por estado; Dispatched/InTransit no cancelables)
+</pre>
+
+<h1>7. Patrones Implementados</h1>
+<table>
+<tr><th>Patrón</th><th>Dónde</th><th>Por qué</th></tr>
+<tr><td>Clean Architecture</td><td>Toda la solución</td><td>Separación de concerns, testabilidad</td></tr>
+<tr><td>DDD</td><td>Orders, Inventory, Billing</td><td>Lógica compleja, invariantes de negocio</td></tr>
+<tr><td>CQRS</td><td>Application layer</td><td>Separación read/write, optimización de queries</td></tr>
+<tr><td>Repository</td><td>Orders, StockItems, Users, etc.</td><td>Abstracción de persistencia, testabilidad</td></tr>
+<tr><td>Unit of Work</td><td>DbContext → IUnitOfWork</td><td>Transacciones controladas</td></tr>
+<tr><td>Outbox</td><td>SaveChanges → OutboxMessage</td><td>Garantía at-least-once delivery</td></tr>
+<tr><td>Domain Events</td><td>Aggregates → MediatR</td><td>Desacoplamiento, reactividad</td></tr>
+<tr><td>Result Pattern</td><td>Handlers → Controllers</td><td>Errores explícitos sin exceptions en flujo normal</td></tr>
+<tr><td>Specification</td><td>Repositorios</td><td>Queries reutilizables y componibles</td></tr>
+<tr><td>Value Objects</td><td>Money, Address</td><td>Inmutabilidad, igualdad estructural</td></tr>
+<tr><td>Soft Delete</td><td>Todas las entidades</td><td>Auditoría, reversibilidad</td></tr>
+<tr><td>Optimistic Concurrency</td><td>Aggregates (RowVersion)</td><td>Sin locks, 409 en conflicto</td></tr>
+<tr><td>Idempotency</td><td>CreateOrder, CreateInvoice</td><td>Prevención de duplicados en retries</td></tr>
+<tr><td>Cache-Aside</td><td>Dashboard, Queries</td><td>Performance, consistencia eventual</td></tr>
+</table>
+
+<h2>Pipeline de MediatR</h2>
+<pre>
+Request
+  │
+  ▼ LoggingBehavior          → loguea entrada/salida + tiempo
+  ▼ ConcurrencyRetryBehavior → reintenta si DbUpdateConcurrencyException
+  ▼ ValidationBehavior       → FluentValidation antes del handler
+  ▼ TransactionBehavior      → abre transacción DB (solo ITransactional)
+  ▼ CachingBehavior          → cache-aside para queries ICacheable
+  ▼ IdempotencyBehavior      → previene duplicados (IIdempotentCommand)
+  ▼ Handler                  → lógica real del caso de uso
+</pre>
+
+<h1>8. Seguridad</h1>
+<ul>
+<li>JWT con HMAC-SHA256, access token 15 min, refresh token 7 días</li>
+<li>Refresh token rotation (invalida el viejo al renovar)</li>
+<li>Lockout: 5 intentos fallidos → 15 minutos bloqueado</li>
+<li>BCrypt para passwords (work factor 12)</li>
+<li>SHA-256 para API keys (nunca texto plano en DB)</li>
+<li>HMAC-SHA256 para firmas de webhooks</li>
+<li>Rate limiting: global (100/min), auth (10/min), per-user por plan</li>
+<li>Tenant isolation vía EF Global Query Filters</li>
+<li>Soft delete (datos históricos nunca se pierden)</li>
+<li>Security headers: X-Content-Type-Options, X-Frame-Options, Cache-Control</li>
+<li>Logs sin datos sensibles (no passwords, no tokens)</li>
+<li>ProblemDetails (RFC 7807) en todos los errores</li>
+</ul>
+
+<h1>9. Features Enterprise Implementadas</h1>
+<table>
+<tr><th>Feature</th><th>Descripción</th></tr>
+<tr><td>Outbox Pattern</td><td>Serialización de domain events en SaveChanges, garantía at-least-once, OutboxProcessorJob cada 30s</td></tr>
+<tr><td>Concurrency Handling</td><td>DbUpdateConcurrencyException → 409, ConcurrencyRetryBehavior con backoff exponencial</td></tr>
+<tr><td>Customer CRUD</td><td>Commands, queries, controller, validación de órdenes activas al archivar</td></tr>
+<tr><td>Tenant Management</td><td>Platform Admin: crear, suspender, reactivar, cambiar plan</td></tr>
+<tr><td>Password Reset + Email Confirmation</td><td>Tokens en Redis con TTL 1h, anti-enumeration, anti-timing attacks</td></tr>
+<tr><td>InvoiceReminderJob</td><td>Marca facturas overdue diariamente, recordatorios 3 días antes</td></tr>
+<tr><td>Webhook Publisher</td><td>Subscripciones por tenant, firma HMAC, retry exponencial, audit trail</td></tr>
+<tr><td>Specification Pattern</td><td>Specs componibles con And/Or, SpecificationEvaluator para EF Core</td></tr>
+<tr><td>API Key Authentication</td><td>SHA-256, scopes, expiración, AuthenticationHandler dedicado</td></tr>
+<tr><td>Audit Log</td><td>Tabla audit_logs con diff old/new en JSONB, interceptor automático</td></tr>
+<tr><td>Feature Flags</td><td>Por tenant o global, cache Redis, attribute [FeatureRequired]</td></tr>
+<tr><td>Rate Limiting per-user</td><td>Por userId y por plan de tenant (Free 30, Professional 500, Enterprise sin límite)</td></tr>
+</table>
+
+<h1>10. Background Jobs (Hangfire)</h1>
+<table>
+<tr><th>Job</th><th>Frecuencia</th><th>Descripción</th></tr>
+<tr><td>OutboxProcessorJob</td><td>Cada 30s</td><td>Publica domain events pendientes</td></tr>
+<tr><td>StockAlertJob</td><td>Cada hora</td><td>Detecta stock crítico bajo el mínimo</td></tr>
+<tr><td>InvoiceReminderJob</td><td>Diario 8 AM UTC</td><td>Marca overdue, envía recordatorios de pago</td></tr>
+</table>
+
+<h1>11. Endpoints de la API</h1>
+
+<h3>Auth</h3>
+<pre>POST   /api/v1/auth/login              Login
+POST   /api/v1/auth/refresh            Refresh token
+POST   /api/v1/auth/revoke             Logout
+POST   /api/v1/auth/forgot-password    Solicitar reset
+POST   /api/v1/auth/reset-password     Resetear password
+POST   /api/v1/auth/confirm-email      Confirmar email</pre>
+
+<h3>Tenants (Platform Admin)</h3>
+<pre>GET    /api/v1/tenants                 Listar
+GET    /api/v1/tenants/{id}            Detalle
+POST   /api/v1/tenants                 Crear
+POST   /api/v1/tenants/{id}/suspend    Suspender
+POST   /api/v1/tenants/{id}/reactivate Reactivar
+PATCH  /api/v1/tenants/{id}/plan       Cambiar plan</pre>
+
+<h3>Users</h3>
+<pre>GET    /api/v1/users                       Listar
+GET    /api/v1/users/{id}                  Detalle + permisos
+POST   /api/v1/users                       Crear
+PUT    /api/v1/users/{id}                  Actualizar
+POST   /api/v1/users/{id}/roles/{roleId}   Asignar rol
+POST   /api/v1/users/{id}/deactivate       Desactivar</pre>
+
+<h3>Customers</h3>
+<pre>GET    /api/v1/customers          Listar (paginado + búsqueda)
+GET    /api/v1/customers/{id}     Detalle
+POST   /api/v1/customers          Crear
+PUT    /api/v1/customers/{id}     Actualizar
+DELETE /api/v1/customers/{id}     Archivar</pre>
+
+<h3>Orders</h3>
+<pre>GET    /api/v1/orders                  Listar (filtros + paginación)
+GET    /api/v1/orders/{id}             Detalle completo
+POST   /api/v1/orders                  Crear (con X-Idempotency-Key)
+POST   /api/v1/orders/{id}/confirm     Confirmar (reserva stock)
+POST   /api/v1/orders/{id}/cancel      Cancelar
+PATCH  /api/v1/orders/{id}/status      Actualizar estado</pre>
+
+<h3>Products / Shipments / Invoices / Reports</h3>
+<pre>POST   /api/v1/products/{id}/stock/adjust    Ajustar stock
+GET    /api/v1/shipments/by-order/{orderId}  Tracking por orden
+POST   /api/v1/shipments                     Crear envío
+POST   /api/v1/shipments/{id}/tracking       Agregar evento
+POST   /api/v1/invoices/{id}/pay             Marcar pagada
+GET    /api/v1/reports/dashboard             Métricas clave</pre>
+
+<h1>12. Cómo Correr el Proyecto</h1>
+
+<h2>Requisitos</h2>
+<table>
+<tr><th>Herramienta</th><th>Versión</th></tr>
+<tr><td>.NET SDK</td><td>8.0.x</td></tr>
+<tr><td>Docker Desktop</td><td>4.x</td></tr>
+<tr><td>Docker Compose</td><td>v2.x</td></tr>
+</table>
+
+<h2>Opción A — Docker Compose (recomendado)</h2>
+<pre>
+# 1. Copiar variables de entorno
+cp .env.example .env
+
+# 2. Levantar todo el stack
+docker compose up -d
+
+# 3. Verificar
+curl http://localhost:5000/health/live
+</pre>
+
+<h2>Opción B — Local con hot-reload</h2>
+<pre>
+# 1. Solo dependencias en Docker
+docker compose up postgres redis seq jaeger -d
+
+# 2. User Secrets
+cd src/LogiTrack.Api
+dotnet user-secrets set "Jwt:SecretKey" "development-secret-key-minimum-32-characters-long!!"
+
+# 3. Migraciones
+dotnet ef database update --project ../LogiTrack.Infrastructure --startup-project .
+
+# 4. Correr con hot-reload
+dotnet watch
+</pre>
+
+<h2>URLs disponibles</h2>
+<table>
+<tr><th>Servicio</th><th>URL</th></tr>
+<tr><td>API</td><td>http://localhost:5000</td></tr>
+<tr><td>Swagger UI</td><td>http://localhost:5000/swagger</td></tr>
+<tr><td>Health</td><td>http://localhost:5000/health</td></tr>
+<tr><td>Hangfire Dashboard</td><td>http://localhost:5000/hangfire</td></tr>
+<tr><td>Seq (logs)</td><td>http://localhost:5341</td></tr>
+<tr><td>Jaeger (tracing)</td><td>http://localhost:16686</td></tr>
+</table>
+
+<h2>Login inicial (seed automático)</h2>
+<div class="box">
+<p><strong>Email:</strong> admin@logitrack.io<br>
+<strong>Password:</strong> Admin@12345!</p>
+<p>Usar el token en Swagger: botón "Authorize" → pegar el accessToken</p>
+</div>
+
+<h2>Correr los tests</h2>
+<pre>
+# Unit tests (rápidos)
+dotnet test tests/LogiTrack.UnitTests
+
+# Architecture tests
+dotnet test tests/LogiTrack.ArchitectureTests
+
+# Integration tests (requiere Docker - usa Testcontainers)
+dotnet test tests/LogiTrack.IntegrationTests
+
+# Todos
+dotnet test LogiTrack.sln
+</pre>
+
+<h2>Crear migración (al cambiar entidades)</h2>
+<pre>
+dotnet ef migrations add NombreMigracion \
+  --project src/LogiTrack.Infrastructure \
+  --startup-project src/LogiTrack.Api \
+  --output-dir Persistence/Migrations
+</pre>
+
+<h1>13. Flujo de Prueba End-to-End</h1>
+<pre>
+1.  POST /api/v1/auth/login            → Obtener token (admin@logitrack.io)
+2.  POST /api/v1/tenants               → Crear un tenant
+3.  POST /api/v1/customers             → Crear un cliente
+4.  POST /api/v1/products              → Crear un producto
+5.  POST /api/v1/products/{id}/stock/adjust → Agregar stock
+6.  POST /api/v1/orders                → Crear una orden
+7.  POST /api/v1/orders/{id}/confirm   → Confirmar (reserva stock)
+8.  PATCH /api/v1/orders/{id}/status   → Avanzar estados → Delivered
+9.  GET  /api/v1/invoices/{id}         → Ver factura generada automáticamente
+10. GET  /api/v1/reports/dashboard     → Ver métricas
+</pre>
+
+<h1>14. Stack Tecnológico Completo</h1>
+<table>
+<tr><th>Categoría</th><th>Tecnología</th></tr>
+<tr><td>Runtime</td><td>.NET 8</td></tr>
+<tr><td>Framework web</td><td>ASP.NET Core Web API</td></tr>
+<tr><td>ORM</td><td>Entity Framework Core 8 + Npgsql</td></tr>
+<tr><td>Base de datos</td><td>PostgreSQL 16</td></tr>
+<tr><td>Cache</td><td>Redis 7</td></tr>
+<tr><td>Background jobs</td><td>Hangfire (PostgreSQL storage)</td></tr>
+<tr><td>Logging</td><td>Serilog + Seq</td></tr>
+<tr><td>Tracing</td><td>OpenTelemetry → Jaeger</td></tr>
+<tr><td>Auth</td><td>JWT Bearer + Refresh Tokens</td></tr>
+<tr><td>Mapeo</td><td>Mapster</td></tr>
+<tr><td>Validación</td><td>FluentValidation</td></tr>
+<tr><td>CQRS</td><td>MediatR 12</td></tr>
+<tr><td>Resiliencia</td><td>Polly 8</td></tr>
+<tr><td>Testing</td><td>xUnit + FluentAssertions + Testcontainers + NSubstitute</td></tr>
+<tr><td>Arquitectura</td><td>NetArchTest</td></tr>
+<tr><td>Contenedores</td><td>Docker + docker-compose</td></tr>
+<tr><td>CI/CD</td><td>GitHub Actions</td></tr>
+</table>
+
+<br><br>
+<hr>
+<p style="text-align:center; color:#999;">LogiTrack SaaS Backend v1.0 — Documentación Técnica Completa<br>
+.NET 8 · PostgreSQL · Redis · Clean Architecture · DDD · CQRS</p>
+
+</body>
+</html>

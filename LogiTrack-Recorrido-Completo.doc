@@ -1,0 +1,253 @@
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8">
+<title>LogiTrack - Recorrido Completo del Proyecto</title>
+<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->
+<style>
+@page { size: A4; margin: 2cm; }
+body { font-family: 'Calibri', sans-serif; font-size: 11pt; line-height: 1.5; color: #1a1a1a; }
+h1 { font-size: 24pt; color: #0b5394; border-bottom: 3px solid #0b5394; padding-bottom: 8px; }
+h2 { font-size: 17pt; color: #0b5394; margin-top: 26px; border-bottom: 1px solid #cccccc; padding-bottom: 4px; }
+h3 { font-size: 13pt; color: #1155cc; margin-top: 18px; }
+h4 { font-size: 11.5pt; color: #333; margin-top: 12px; }
+table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+th { background: #0b5394; color: white; padding: 7px; text-align: left; font-size: 10pt; }
+td { border: 1px solid #ccc; padding: 6px 8px; font-size: 10pt; vertical-align: top; }
+tr:nth-child(even) { background: #f3f6fb; }
+code { font-family: 'Consolas', monospace; background: #f0f0f0; padding: 1px 4px; border-radius: 3px; font-size: 9.5pt; color: #c7254e; }
+pre { background: #1e1e1e; color: #d4d4d4; padding: 12px; border-radius: 4px; font-family: 'Consolas', monospace; font-size: 9pt; line-height: 1.4; white-space: pre-wrap; }
+.box { background: #f8f9fa; border-left: 4px solid #0b5394; padding: 10px 14px; margin: 12px 0; }
+.quote { background: #fff8e1; border-left: 4px solid #f0ad4e; padding: 10px 14px; margin: 12px 0; font-style: italic; }
+.cover { text-align: center; padding: 50px 0; }
+.cover h1 { border: none; font-size: 34pt; }
+.subtitle { font-size: 15pt; color: #666; }
+.step { background: #e8f0fe; color: #1155cc; font-weight: bold; padding: 2px 10px; border-radius: 4px; }
+ul, ol { margin: 6px 0; }
+li { margin: 3px 0; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+<h1>LogiTrack SaaS</h1>
+<p class="subtitle">Recorrido Completo del Proyecto</p>
+<p class="subtitle">De la idea inicial al backend enterprise terminado</p>
+<br><br>
+<p><strong>Crónica paso a paso de toda la construcción</strong></p>
+<p>Diseño · 7 Fases · 15 Features Enterprise · Entrega Final</p>
+<br>
+<p style="color:#999;">Documento narrativo — Versión 1.0</p>
+</div>
+
+<p style="page-break-before: always;"></p>
+
+<h1>Introducción: ¿Qué se pidió?</h1>
+<div class="quote">
+"Actuá como un Senior / Staff Backend Engineer experto en .NET. Diseñá e implementá el backend completo de una aplicación compleja y realista, con calidad de producción, usando .NET 8 / ASP.NET Core Web API."
+</div>
+
+<p>El pedido fue construir el backend de un sistema complejo tipo <strong>plataforma SaaS multitenant de gestión logística y operaciones</strong>, lo suficientemente complejo como para demostrar habilidades reales de un Senior Developer. No un CRUD simple, sino lógica de negocio real: máquinas de estado, control de stock, multi-tenancy, auditoría, eventos de dominio, procesos asíncronos, idempotencia y consistencia eventual.</p>
+
+<h3>Requisitos técnicos obligatorios</h3>
+<p>.NET 8, EF Core, PostgreSQL, Redis, Docker, JWT, Swagger, Serilog, FluentValidation, MediatR, Mapster, xUnit, Testcontainers, Hangfire, OpenTelemetry, Health Checks, Rate Limiting, API Versioning.</p>
+
+<h3>Arquitectura y patrones pedidos</h3>
+<p>Clean Architecture, DDD, CQRS, SOLID, Repository, Unit of Work, Domain Events, Outbox Pattern, Idempotencia, Resiliencia con Polly, Multi-tenancy, Auditoría, Soft delete, Optimistic concurrency, Paginación/filtrado/sorting, manejo de errores global, ProblemDetails, configuración por ambientes, validaciones robustas, observabilidad end-to-end.</p>
+
+<h3>Una regla clave: comentarios pedagógicos</h3>
+<p>El pedido incluía que cada archivo importante tuviera comentarios explicativos claros (en inglés dentro del código, explicaciones en español fuera) explicando el por qué de cada decisión, como si un Senior se lo dejara a otro dev para que aprenda.</p>
+
+<h1>Paso 1: Diseño de Alto Nivel</h1>
+<p><span class="step">PRIMERA ENTREGA</span> Antes de escribir código, se definió el sistema completo.</p>
+
+<h2>El sistema: LogiTrack</h2>
+<p>Plataforma SaaS B2B multitenant para empresas de logística y distribución. Gestiona operaciones end-to-end: órdenes de clientes → control de inventario → coordinación de envíos → facturación → seguimiento en tiempo real. Cada empresa (tenant) tiene su espacio aislado, usuarios con roles, y reglas propias.</p>
+
+<h2>Actores definidos</h2>
+<table>
+<tr><th>Actor</th><th>Rol</th></tr>
+<tr><td>Platform Admin</td><td>Administra tenants, planes, billing global</td></tr>
+<tr><td>Tenant Admin</td><td>Configura su organización, usuarios, roles</td></tr>
+<tr><td>Operations Manager</td><td>Gestiona órdenes, inventario, reportes</td></tr>
+<tr><td>Warehouse Staff</td><td>Procesa pickings, confirma envíos</td></tr>
+<tr><td>Billing Manager</td><td>Gestiona facturas y pagos</td></tr>
+<tr><td>Customer</td><td>Portal externo, consulta estados</td></tr>
+<tr><td>System</td><td>Jobs, eventos, integraciones automáticas</td></tr>
+</table>
+
+<h2>Decisiones técnicas justificadas</h2>
+<table>
+<tr><th>Decisión</th><th>Por qué</th></tr>
+<tr><td>.NET 8</td><td>LTS, performance líder, mejor soporte OpenTelemetry</td></tr>
+<tr><td>PostgreSQL</td><td>ACID, JSON nativo, mejor costo en SaaS que SQL Server</td></tr>
+<tr><td>Redis</td><td>Cache distribuido, refresh tokens, idempotency keys, rate limiting</td></tr>
+<tr><td>Hangfire (sobre Quartz)</td><td>Dashboard incorporado, persistencia en PostgreSQL, retry automático</td></tr>
+<tr><td>Mapster (sobre AutoMapper)</td><td>3-5x más rápido, source generators, menos reflection</td></tr>
+<tr><td>Controllers (sobre Minimal APIs)</td><td>Mejor organización para 50+ endpoints, más testeable</td></tr>
+<tr><td>Outbox Pattern</td><td>Garantiza publicación de eventos aunque la app falle</td></tr>
+</table>
+
+<h1>Paso 2: Las 7 Fases de Implementación</h1>
+<p>El proyecto se dividió en 7 fases ordenadas, de la base hacia arriba.</p>
+
+<h2>Fase 1 — Base del proyecto</h2>
+<p>Se creó la solución con sus 5 proyectos (SharedKernel, Domain, Application, Infrastructure, Api) más 3 de tests. Se configuró: Program.cs, inyección de dependencias, middleware global de excepciones, Swagger con versionado, logging Serilog en dos etapas, health checks (liveness/readiness), rate limiting, ProblemDetails (RFC 7807), CORS, OpenTelemetry.</p>
+<div class="box">
+<strong>Lo más importante de esta fase:</strong> el SharedKernel con BaseEntity, AggregateRoot, ValueObject, el patrón Result&lt;T&gt; (en lugar de excepciones para errores de negocio), PagedList y PaginationParams.
+</div>
+
+<h2>Fase 2 — Dominio</h2>
+<p>El corazón del sistema. Se crearon los aggregates con su lógica de negocio pura:</p>
+<table>
+<tr><th>Aggregate</th><th>Invariante clave</th></tr>
+<tr><td>Order</td><td>Máquina de estados: Draft→Pending→Confirmed→...→Delivered/Cancelled. Transiciones válidas verificadas.</td></tr>
+<tr><td>StockItem</td><td>Available = Physical − Reserved ≥ 0 SIEMPRE. Imposible de violar desde afuera.</td></tr>
+<tr><td>Invoice</td><td>Total = suma de items. No modificable si está pagada.</td></tr>
+<tr><td>Tenant</td><td>Límites por plan (Free/Starter/Professional/Enterprise).</td></tr>
+<tr><td>User</td><td>Lockout tras 5 intentos fallidos, permisos efectivos por roles.</td></tr>
+</table>
+<p>También: Value Objects (Money con decimal, Address), enums, y domain events para cada acción importante.</p>
+
+<h2>Fase 3 — Application</h2>
+<p>La capa de casos de uso con CQRS. Lo destacado fueron los <strong>Pipeline Behaviors de MediatR</strong> que se ejecutan en cadena:</p>
+<pre>
+LoggingBehavior → ConcurrencyRetry → Validation → Transaction → Caching → Idempotency → Handler
+</pre>
+<p>Cada comando/query pasa por este pipeline. Esto centraliza logging, validación, transacciones, cache e idempotencia en un solo lugar (DRY) en vez de repetirlos en cada handler.</p>
+
+<h2>Fase 4 — Infrastructure</h2>
+<p>Las implementaciones técnicas: DbContext con dispatch de domain events, interceptors de EF Core (auditoría y soft delete automáticos), repositorios, JWT + refresh tokens en Redis, RedisCacheService, Outbox, Hangfire jobs, y el DatabaseSeeder con datos iniciales.</p>
+
+<h2>Fase 5 — API</h2>
+<p>Los controllers REST con ApiControllerBase que traduce Result&lt;T&gt; a códigos HTTP. Endpoints bien diseñados con autorización por permiso, idempotency keys, versionado por URL y documentación Swagger enriquecida.</p>
+
+<h2>Fase 6 — Testing</h2>
+<p>Unit tests del dominio (máquina de estados, invariantes), unit tests de handlers (con NSubstitute), integration tests con Testcontainers (PostgreSQL y Redis reales), y architecture tests con NetArchTest que verifican que las reglas de arquitectura no se violen.</p>
+
+<h2>Fase 7 — DevOps</h2>
+<p>Dockerfile multi-stage (Alpine, usuario non-root), docker-compose con todo el stack (API + PostgreSQL + Redis + Seq + Jaeger), pipeline CI/CD de GitHub Actions con build, test, security scan y docker build.</p>
+
+<h1>Paso 3: Completando lo que faltaba</h1>
+<p><span class="step">SEGUNDA RONDA</span> Tras un diagnóstico honesto de gaps, se completaron piezas críticas:</p>
+<ul>
+<li><strong>EF Configurations + Migrations</strong> para todas las entidades (sin esto no hay tablas)</li>
+<li><strong>Repositorios faltantes</strong> (Customer, Product, Invoice, User, Shipment)</li>
+<li><strong>User Management completo</strong> (CRUD, roles, change password, activar/desactivar)</li>
+<li><strong>Shipments</strong> (con creación automática al despachar una orden)</li>
+<li><strong>Reports</strong> (dashboard, order summary, inventory snapshot, billing report)</li>
+</ul>
+
+<h1>Paso 4: Las 15 Features Enterprise</h1>
+<p><span class="step">TERCERA RONDA</span> Se implementaron las 15 mejoras de nivel enterprise, ordenadas de menor a mayor complejidad:</p>
+
+<table>
+<tr><th>#</th><th>Feature</th><th>Qué resuelve</th></tr>
+<tr><td>15</td><td>IQueryDbContext completo</td><td>Agregar DbSets faltantes para queries</td></tr>
+<tr><td>2</td><td>Concurrency Handling</td><td>DbUpdateConcurrencyException → 409 + retry con backoff exponencial</td></tr>
+<tr><td>1</td><td>Outbox Pattern completo</td><td>Serialización de eventos en SaveChanges, garantía at-least-once</td></tr>
+<tr><td>3</td><td>Customer CRUD</td><td>Gestión completa de clientes con validaciones</td></tr>
+<tr><td>4</td><td>Tenant Management</td><td>Platform Admin: crear, suspender, cambiar plan</td></tr>
+<tr><td>6</td><td>InvoiceReminderJob</td><td>Marca facturas overdue, envía recordatorios automáticos</td></tr>
+<tr><td>5</td><td>Password Reset + Email Confirmation</td><td>Tokens en Redis, anti-enumeration, anti-timing attacks</td></tr>
+<tr><td>8</td><td>Specification Pattern</td><td>Queries reutilizables y componibles con And/Or</td></tr>
+<tr><td>12</td><td>Rate Limiting per-user</td><td>Por usuario y por plan de tenant</td></tr>
+<tr><td>11</td><td>Feature Flags</td><td>Habilitación por tenant, cache Redis</td></tr>
+<tr><td>10</td><td>Audit Log separado</td><td>Tabla con diff old/new en JSONB</td></tr>
+<tr><td>9</td><td>API Key Authentication</td><td>SHA-256, scopes, para integraciones externas</td></tr>
+<tr><td>7</td><td>Webhook Publisher</td><td>La más compleja: firma HMAC, retry exponencial, audit trail</td></tr>
+<tr><td>13</td><td>Tests de multi-tenancy</td><td>Verifican que tenant A no ve datos de tenant B</td></tr>
+<tr><td>14</td><td>Tests de concurrencia</td><td>Race conditions, idempotencia bajo carga</td></tr>
+</table>
+
+<h2>Las 3 más complejas, explicadas</h2>
+
+<h4>Webhook Publisher (la más compleja)</h4>
+<p>Cada tenant configura URLs para recibir eventos. El sistema firma el payload con HMAC-SHA256 (para que el receptor verifique autenticidad), envía vía HTTP, registra cada entrega en una tabla de auditoría, y reintenta con backoff exponencial (2s, 4s, 8s, 16s) usando Hangfire si falla.</p>
+
+<h4>API Key Authentication</h4>
+<p>Un esquema de autenticación nuevo y completo. Las keys se generan con prefijo identificable, se almacenan solo como hash SHA-256 (nunca en texto plano), tienen scopes y expiración, y un AuthenticationHandler dedicado las valida en cada request.</p>
+
+<h4>Outbox Pattern</h4>
+<p>Resuelve el "dual-write problem": en SaveChanges, los domain events se serializan a la tabla outbox_messages en la MISMA transacción que los datos de negocio. Un job los publica después. Si la app falla, los eventos no se pierden (garantía at-least-once).</p>
+
+<h1>Paso 5: Entrega Final</h1>
+<p><span class="step">CIERRE</span> Todo el proyecto se escribió a disco como archivos reales y se empaquetó.</p>
+
+<h2>Estadísticas finales</h2>
+<table>
+<tr><th>Métrica</th><th>Valor</th></tr>
+<tr><td>Archivos .cs</td><td>124</td></tr>
+<tr><td>Archivos totales</td><td>181 entradas</td></tr>
+<tr><td>Tamaño del ZIP</td><td>124 KB</td></tr>
+<tr><td>Proyectos</td><td>5 src + 3 tests</td></tr>
+<tr><td>Controllers</td><td>9</td></tr>
+<tr><td>Aggregates</td><td>9</td></tr>
+<tr><td>Pipeline Behaviors</td><td>6</td></tr>
+<tr><td>Background Jobs</td><td>3</td></tr>
+</table>
+
+<h2>Dónde quedó todo</h2>
+<table>
+<tr><th>Archivo</th><th>Ubicación</th></tr>
+<tr><td>ZIP completo</td><td>Desktop\LogiTrack.zip y Downloads\LogiTrack.zip</td></tr>
+<tr><td>Documentación técnica</td><td>LogiTrack-Documentacion.doc (dentro del ZIP)</td></tr>
+<tr><td>Este recorrido</td><td>LogiTrack-Recorrido-Completo.doc</td></tr>
+<tr><td>Resumen</td><td>SUMMARY.md</td></tr>
+<tr><td>Cómo correr</td><td>RUNNING.md</td></tr>
+</table>
+
+<h1>Cómo Ejecutarlo</h1>
+<pre>
+# 1. Extraer LogiTrack.zip del Escritorio
+# 2. Copiar variables de entorno
+cp .env.example .env
+
+# 3. Levantar todo el stack
+docker compose up -d
+
+# 4. Abrir Swagger
+#    http://localhost:5000/swagger
+
+# Login inicial (seed automático):
+#    Email:    admin@logitrack.io
+#    Password: Admin@12345!
+</pre>
+
+<h2>URLs del sistema</h2>
+<table>
+<tr><th>Servicio</th><th>URL</th></tr>
+<tr><td>API</td><td>http://localhost:5000</td></tr>
+<tr><td>Swagger</td><td>http://localhost:5000/swagger</td></tr>
+<tr><td>Hangfire Dashboard</td><td>http://localhost:5000/hangfire</td></tr>
+<tr><td>Seq (logs)</td><td>http://localhost:5341</td></tr>
+<tr><td>Jaeger (tracing)</td><td>http://localhost:16686</td></tr>
+</table>
+
+<h1>Resumen de Patrones Demostrados</h1>
+<p>El proyecto refleja skills de nivel Senior a través de:</p>
+<ul>
+<li><strong>Clean Architecture</strong> — separación estricta de capas, verificada con architecture tests</li>
+<li><strong>DDD</strong> — aggregates con invariantes que no se pueden violar desde afuera</li>
+<li><strong>CQRS</strong> — comandos y queries separados, optimizados independientemente</li>
+<li><strong>Result Pattern</strong> — errores de negocio explícitos sin abuse de excepciones</li>
+<li><strong>Domain Events + Outbox</strong> — desacoplamiento y entrega confiable</li>
+<li><strong>Multi-tenancy</strong> — aislamiento automático vía query filters globales</li>
+<li><strong>Optimistic Concurrency</strong> — sin locks, manejo de conflictos con 409</li>
+<li><strong>Idempotencia</strong> — prevención de duplicados en operaciones críticas</li>
+<li><strong>Seguridad realista</strong> — JWT, refresh rotation, lockout, BCrypt, HMAC, rate limiting</li>
+<li><strong>Observabilidad</strong> — Serilog estructurado, OpenTelemetry, health checks</li>
+<li><strong>Testabilidad</strong> — unit, integration (Testcontainers) y architecture tests</li>
+<li><strong>Production-ready</strong> — Docker, CI/CD, configuración por ambientes, secrets management</li>
+</ul>
+
+<div class="box">
+<strong>Conclusión:</strong> LogiTrack es un backend SaaS multitenant completo, de calidad portfolio/enterprise, que pasó de una idea a 124 archivos de código organizados en Clean Architecture, con toda la documentación y listo para correr con un solo comando de Docker.
+</div>
+
+<br><br>
+<hr>
+<p style="text-align:center; color:#999;">LogiTrack SaaS — Recorrido Completo del Proyecto<br>
+Del diseño inicial al backend enterprise terminado · .NET 8</p>
+
+</body>
+</html>
